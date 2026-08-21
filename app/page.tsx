@@ -7,7 +7,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { generateContainerNumber, isValidContainerNumber } from "./utils/containerValidation";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  generateContainerNumber,
+  isValidCategoryIdentifier,
+  type CategoryIdentifier,
+} from "./utils/containerValidation";
 
 interface ContainerNumber {
   number: string;
@@ -23,6 +34,7 @@ export default function Home() {
   const [prefixConfig, setPrefixConfig] = useState<PrefixConfig>({});
   const [amount, setAmount] = useState(1);
   const [useCustomPrefix, setUseCustomPrefix] = useState(false);
+  const [category, setCategory] = useState<'random' | CategoryIdentifier>('random');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -41,8 +53,15 @@ export default function Home() {
   };
 
   const generateNumbers = () => {
+    const config: PrefixConfig = useCustomPrefix ? { ...prefixConfig } : {};
+    if (isValidCategoryIdentifier(category)) {
+      config[3] = category;
+    } else {
+      delete config[3];
+    }
+
     const numbers = Array(amount).fill(null).map(() => ({
-      number: generateContainerNumber(prefixConfig),
+      number: generateContainerNumber(config),
       copied: false
     }));
     setContainerNumbers(numbers);
@@ -82,22 +101,42 @@ export default function Home() {
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="category">Equipment category</Label>
+                <Select
+                  value={category}
+                  onValueChange={(value) =>
+                    setCategory(value as 'random' | CategoryIdentifier)
+                  }
+                >
+                  <SelectTrigger id="category" className="font-mono">
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="random">Random (U, J, or Z)</SelectItem>
+                    <SelectItem value="U">U — Freight container</SelectItem>
+                    <SelectItem value="J">J — Detachable equipment</SelectItem>
+                    <SelectItem value="Z">Z — Trailer / chassis</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="flex items-center space-x-4">
                 <Switch
                   id="prefix-mode"
                   checked={useCustomPrefix}
                   onCheckedChange={setUseCustomPrefix}
                 />
-                <Label htmlFor="prefix-mode">Use custom prefix</Label>
+                <Label htmlFor="prefix-mode">Use custom owner code</Label>
               </div>
               
               {useCustomPrefix && (
                 <div className="space-y-4">
-                  <Label>Fixed Prefix Characters (leave empty for random)</Label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[0, 1, 2, 3].map((index) => (
+                  <Label>Owner code (leave empty for random)</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[0, 1, 2].map((index) => (
                       <div key={index} className="space-y-2">
-                        <Label htmlFor={`prefix-${index}`}>Position {index + 1}</Label>
+                        <Label htmlFor={`prefix-${index}`}>Letter {index + 1}</Label>
                         <Input
                           id={`prefix-${index}`}
                           value={prefixConfig[index] || ''}
@@ -144,7 +183,11 @@ export default function Home() {
                 className="flex items-center justify-between bg-gray-50 dark:bg-gray-700 rounded-lg p-4"
               >
                 <span className="font-mono text-2xl font-bold tracking-wider text-gray-800 dark:text-gray-100">
-                  {cn.number}
+                  <span>{cn.number.slice(0, 3)}</span>
+                  <span className="text-blue-600 dark:text-blue-400" title="Category identifier">
+                    {cn.number.slice(3, 4)}
+                  </span>
+                  <span>{cn.number.slice(4)}</span>
                 </span>
                 <Button
                   onClick={() => handleCopy(index)}
@@ -194,13 +237,14 @@ export default function Home() {
             A container number consists of:
           </p>
           <ul className="list-disc list-inside mt-2 space-y-2 text-gray-600 dark:text-gray-300">
-            <li>4 letters (owner code) - can be customized with fixed positions</li>
+            <li>3 letters (owner code) — optional fixed positions</li>
+            <li>1 category identifier: U (freight), J (detachable equipment), or Z (trailer / chassis)</li>
             <li>6 numbers (serial number)</li>
             <li>1 check digit (calculated according to ISO 6346)</li>
           </ul>
           <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
             <p className="text-sm text-gray-600 dark:text-gray-300">
-              <strong>Tip:</strong> You can fix specific positions in the prefix while keeping others random.
+              <strong>Tip:</strong> Choose a category or leave it random. You can also lock owner-code letters while keeping the rest random.
             </p>
           </div>
         </div>
