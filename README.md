@@ -7,7 +7,8 @@ A web application that generates valid ISO 6346 shipping container numbers with 
 ## Features
 
 - Generate valid ISO 6346 compliant container numbers
-- Customize specific positions in the prefix while keeping others random
+- Choose the equipment category (`U`, `J`, or `Z`) or leave it random
+- Customize specific positions in the owner code while keeping others random
 - Generate multiple container numbers at once (up to 10)
 - Copy individual numbers or all generated numbers with one click
 - Dark mode support
@@ -20,11 +21,12 @@ A web application that generates valid ISO 6346 shipping container numbers with 
 ### Container Number Format (ISO 6346)
 
 A container number consists of:
-- 4 letters (owner code and category identifier)
+- 3 letters (owner code)
+- 1 letter category identifier: `U` (freight containers), `J` (detachable freight container-related equipment), or `Z` (trailers and chassis)
 - 6 numbers (serial number)
 - 1 check digit (calculated according to ISO 6346)
 
-Example: `ABCU123456-7`
+Example: `ABCU1234567`
 - `ABC`: Owner code
 - `U`: Category identifier
 - `123456`: Serial number

@@ -4,6 +4,19 @@ const WEIGHTS = [
   31, 32, 34, 35, 36, 37, 38,
 ];
 
+export const CATEGORY_IDENTIFIERS = ['U', 'J', 'Z'] as const;
+export type CategoryIdentifier = (typeof CATEGORY_IDENTIFIERS)[number];
+
+export function isValidCategoryIdentifier(
+  value: string,
+): value is CategoryIdentifier {
+  return (CATEGORY_IDENTIFIERS as readonly string[]).includes(value);
+}
+
+function randomCategoryIdentifier(): CategoryIdentifier {
+  return CATEGORY_IDENTIFIERS[Math.floor(Math.random() * CATEGORY_IDENTIFIERS.length)];
+}
+
 export function calculateContainerCheckDigit(
   ownerCode: string,
   categoryIdentifier: string,
@@ -35,24 +48,23 @@ interface PrefixConfig {
 }
 
 export function generateContainerNumber(prefixConfig: PrefixConfig = {}): string {
-  let prefix = '';
-  
-  // Generate prefix with fixed positions
-  for (let i = 0; i < 4; i++) {
+  let ownerCode = '';
+
+  for (let i = 0; i < 3; i++) {
     if (prefixConfig[i] && ALPHABET.includes(prefixConfig[i])) {
-      prefix += prefixConfig[i];
+      ownerCode += prefixConfig[i];
     } else {
-      prefix += ALPHABET.charAt(Math.floor(Math.random() * ALPHABET.length));
+      ownerCode += ALPHABET.charAt(Math.floor(Math.random() * ALPHABET.length));
     }
   }
-  
-  const ownerCode = prefix.slice(0, 3);
-  const categoryIdentifier = prefix.slice(3, 4);
+
+  const categoryIdentifier = isValidCategoryIdentifier(prefixConfig[3] ?? '')
+    ? prefixConfig[3]
+    : randomCategoryIdentifier();
   const serialNumber = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
-  
   const checkDigit = calculateContainerCheckDigit(ownerCode, categoryIdentifier, serialNumber);
-  
-  return `${prefix}${serialNumber}${checkDigit}`;
+
+  return `${ownerCode}${categoryIdentifier}${serialNumber}${checkDigit}`;
 }
 
 export function isValidContainerNumber(code: string): boolean {
@@ -62,6 +74,9 @@ export function isValidContainerNumber(code: string): boolean {
 
   const ownerCode = code.slice(0, 3);
   const categoryIdentifier = code.slice(3, 4);
+  if (!isValidCategoryIdentifier(categoryIdentifier)) {
+    return false;
+  }
   const serialNumber = code.slice(4, 10);
   const checkDigit = Number(code.slice(10, 11));
 
